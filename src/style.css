@@ -17,3 +17,13 @@ canvas {
   height: auto;
   border-radius: 0.5rem;
 }
+/* Swipes on the board steer the snake instead of scrolling the page. */
+canvas {
+  touch-action: none;
+}
+
+.scores {
+  display: flex;
+  justify-content: center;
+  gap: 2rem;
+}

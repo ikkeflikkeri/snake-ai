@@ -2,7 +2,10 @@
 
 A neural network learning to play the snake game, in the browser.
 
-The project is scaffolded: the page draws an empty board. The game and the network come next.
+You can play the game yourself. The network comes next.
+
+Steer with the arrow keys or WASD, or swipe on the board. Space or a tap pauses, resumes and starts a
+new game.
 
 ## Getting started
 
