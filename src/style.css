@@ -18,7 +18,7 @@ canvas {
   border-radius: 0.5rem;
 }
 /* Swipes on the board steer the snake instead of scrolling the page. */
-canvas {
+canvas.steerable {
   touch-action: none;
 }
 
@@ -26,4 +26,66 @@ canvas {
   display: flex;
   justify-content: center;
   gap: 2rem;
+}
+
+[hidden] {
+  display: none;
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+button,
+select {
+  font: inherit;
+  color: inherit;
+  background: #1b2430;
+  border: 1px solid #3a4758;
+  border-radius: 0.4rem;
+  padding: 0.35rem 0.75rem;
+}
+
+button[aria-pressed='true'] {
+  background: #e6edf3;
+  color: #10151d;
+}
+
+.legend {
+  display: flex;
+  justify-content: center;
+  gap: 1.5rem;
+  font-size: 0.875rem;
+}
+
+.legend span::before {
+  content: '';
+  display: inline-block;
+  width: 1rem;
+  height: 2px;
+  margin-right: 0.4rem;
+  vertical-align: middle;
+}
+
+/* The same colors as in chart.ts. */
+.legend .best::before {
+  background: #3987e5;
+}
+
+.legend .average::before {
+  background: #d95926;
+}
+
+#chart {
+  width: 100%;
+  touch-action: pan-y;
+}
+
+#reading {
+  color: #9aa7b4;
+  font-size: 0.875rem;
 }

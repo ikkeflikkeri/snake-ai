@@ -10,13 +10,37 @@
   <body>
     <main>
       <h1>Snake AI</h1>
-      <p>Play snake yourself. A neural network that learns to play it is coming next.</p>
+      <p>Watch a small neural network learn snake in your browser, or play it yourself.</p>
+      <p class="buttons" role="group" aria-label="Who plays">
+        <button type="button" id="watch-mode" aria-pressed="true">Watch the network</button>
+        <button type="button" id="play-mode" aria-pressed="false">Play yourself</button>
+      </p>
       <p class="scores">
         <span>Score <strong id="score">0</strong></span>
         <span>Best <strong id="best">0</strong></span>
       </p>
       <canvas id="board" role="img" aria-label="Snake board"></canvas>
       <p id="status" role="status"></p>
+      <section id="training" aria-label="Training">
+        <p class="buttons">
+          <button type="button" id="train">Start training</button>
+          <button type="button" id="restart">Start over</button>
+          <label>
+            Speed
+            <select id="speed">
+              <option value="1">Slow</option>
+              <option value="4" selected>Fast</option>
+              <option value="32">Very fast</option>
+            </select>
+          </label>
+        </p>
+        <p class="legend">
+          <span class="best">Best network</span>
+          <span class="average">Average of 100</span>
+        </p>
+        <canvas id="chart" role="img" aria-label="Food eaten per generation"></canvas>
+        <p id="reading">Food eaten per game, by generation. No generations yet.</p>
+      </section>
     </main>
     <script type="module" src="/src/main.ts"></script>
   </body>

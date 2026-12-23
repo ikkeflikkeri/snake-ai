@@ -37,6 +37,12 @@ export function isReverse(from: Direction, to: Direction): boolean {
   return OPPOSITES[from] === to;
 }
 
+/** The cell next to this one in a direction, which may be off the board. */
+export function neighbour({ x, y }: Cell, direction: Direction): Cell {
+  const offset = OFFSETS[direction];
+  return { x: x + offset.x, y: y + offset.y };
+}
+
 function sameCell(a: Cell, b: Cell): boolean {
   return a.x === b.x && a.y === b.y;
 }
@@ -76,8 +82,7 @@ export function step(game: Game, random: Random, turn: Direction = game.directio
   if (game.status !== 'playing' || !head) return game;
 
   const direction = isReverse(game.direction, turn) ? game.direction : turn;
-  const offset = OFFSETS[direction];
-  const next = { x: head.x + offset.x, y: head.y + offset.y };
+  const next = neighbour(head, direction);
   const eats = game.food !== null && sameCell(next, game.food);
   // The tail moves out of the way, unless the snake grows this step.
   const body = eats ? game.snake : game.snake.slice(0, -1);
