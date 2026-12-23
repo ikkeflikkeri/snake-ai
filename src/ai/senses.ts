@@ -1,73 +1,85 @@
-import { contains, type Board, type Cell } from '../board';
-import { neighbour, type Direction, type Game } from '../game';
+import { contains, type Cell } from '../board';
+import { isReverse, neighbour, type Direction, type Game } from '../game';
+import { count, flood, has, MAX_COLUMNS } from './flood';
 import { activate, type Shape } from './network';
-
-/** The moves a snake can make, seen from its own point of view. */
-const MOVES = ['left', 'straight', 'right'] as const;
 
 const CLOCKWISE: readonly Direction[] = ['up', 'right', 'down', 'left'];
 
 /**
- * Inputs: for each move, whether it is deadly and how much room it leaves;
- * then whether the food lies ahead, behind, left or right. One output per move.
+ * What the network is told about one move: whether it is deadly, how much room it leaves
+ * compared with the snake's length, whether it gets closer to the food or eats it, whether
+ * the tail can still be reached, how hemmed in the new cell is, and whether it goes straight.
  */
-export const SHAPE: Shape = { inputs: MOVES.length * 2 + 4, hidden: 12, outputs: MOVES.length };
+export const SHAPE: Shape = { inputs: 7, hidden: 8 };
 
-function turned(direction: Direction, quarters: number): Direction {
-  return CLOCKWISE[(CLOCKWISE.indexOf(direction) + quarters + 4) % 4] ?? direction;
+export interface Move {
+  readonly direction: Direction;
+  readonly inputs: readonly number[];
 }
 
-/** The share of the board that can be reached from a cell without crossing the snake. */
-export function roomFrom(board: Board, blocked: readonly Cell[], start: Cell): number {
-  const size = board.columns * board.rows;
-  const seen = new Uint8Array(size);
-  for (const { x, y } of blocked) seen[y * board.columns + x] = 1;
-  const queue: Cell[] = [];
-  const visit = (cell: Cell): void => {
-    const index = cell.y * board.columns + cell.x;
-    if (!contains(board, cell) || seen[index]) return;
-    seen[index] = 1;
-    queue.push(cell);
-  };
-  visit(start);
-  // The queue grows while it is walked.
-  for (const { x, y } of queue) {
-    visit({ x: x + 1, y });
-    visit({ x: x - 1, y });
-    visit({ x, y: y + 1 });
-    visit({ x, y: y - 1 });
+/** The three moves open to the snake, seen from its own point of view: left, straight, right. */
+export function observe(game: Game): Move[] {
+  const { board, snake, food } = game;
+  if (board.columns > MAX_COLUMNS) {
+    throw new RangeError(`The network can see at most ${MAX_COLUMNS} columns`);
   }
-  return queue.length / size;
-}
-
-/** What the network is told about a game. */
-export function observe(game: Game): number[] {
-  const [head] = game.snake;
-  if (!head) return new Array<number>(SHAPE.inputs).fill(0);
+  const head = snake[0];
+  const tail = snake.at(-1);
+  if (!head || !tail) return [];
 
   // The tail will have moved by the time the head arrives.
-  const body = game.snake.slice(0, -1);
-  const moves = MOVES.flatMap((_, i) => {
-    const next = neighbour(head, turned(game.direction, i - 1));
-    const room = roomFrom(game.board, body, next);
-    // No room at all means a wall or the body. Otherwise, compare with the snake's own length.
-    return [
-      room === 0 ? 1 : 0,
-      Math.min(1, (room * game.board.columns * game.board.rows) / game.snake.length),
-    ];
-  });
+  const open = new Int32Array(board.rows).fill(2 ** board.columns - 1);
+  for (let i = 0; i < snake.length - 1; i++) {
+    const { x, y } = snake[i] ?? head;
+    open[y] = (open[y] ?? 0) & ~(1 << x);
+  }
+  const isOpen = (cell: Cell) => contains(board, cell) && has(open, cell.x, cell.y);
+  const distance = (cell: Cell) =>
+    food ? Math.abs(food.x - cell.x) + Math.abs(food.y - cell.y) : 0;
 
-  const food = game.food ?? head;
-  const ahead = neighbour({ x: 0, y: 0 }, game.direction);
-  const right = neighbour({ x: 0, y: 0 }, turned(game.direction, 1));
-  const forward = (food.x - head.x) * ahead.x + (food.y - head.y) * ahead.y;
-  const sideways = (food.x - head.x) * right.x + (food.y - head.y) * right.y;
-  return [...moves, +(forward > 0), +(forward < 0), +(sideways < 0), +(sideways > 0)];
+  // Moves into the same region share one fill.
+  const regions: Int32Array[] = [];
+  const heading = CLOCKWISE.indexOf(game.direction);
+
+  return [-1, 0, 1].map((turn) => {
+    const direction = CLOCKWISE[(heading + turn + 4) % 4] ?? game.direction;
+    const next = neighbour(head, direction);
+    const straight = turn === 0 ? 1 : 0;
+    if (!isOpen(next)) return { direction, inputs: [1, 0, 0, 0, 0, 0, straight] };
+
+    let region = regions.find((rows) => has(rows, next.x, next.y));
+    if (!region) {
+      region = flood(open, next.x, next.y);
+      regions.push(region);
+    }
+    const hemmed = CLOCKWISE.filter(
+      (side) => !isReverse(direction, side) && !isOpen(neighbour(next, side)),
+    ).length;
+    return {
+      direction,
+      inputs: [
+        0,
+        Math.min(1, count(region) / snake.length),
+        distance(next) < distance(head) ? 1 : -1,
+        food?.x === next.x && food.y === next.y ? 1 : 0,
+        has(region, tail.x, tail.y) ? 1 : 0,
+        hemmed / 3,
+        straight,
+      ],
+    };
+  });
 }
 
-/** The direction the network wants to go in next. */
-export function chooseTurn(weights: readonly number[], game: Game): Direction {
-  const outputs = activate(SHAPE, weights, observe(game));
-  const best = outputs.indexOf(Math.max(...outputs));
-  return turned(game.direction, best - 1);
+/** The network scores each move on its own, and the snake takes the best one. */
+export function chooseTurn(weights: ArrayLike<number>, game: Game): Direction {
+  let turn = game.direction;
+  let value = -Infinity;
+  for (const move of observe(game)) {
+    const score = activate(SHAPE, weights, move.inputs);
+    if (score > value) {
+      value = score;
+      turn = move.direction;
+    }
+  }
+  return turn;
 }

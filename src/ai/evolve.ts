@@ -4,7 +4,7 @@
  */
 import type { Board } from '../board';
 import type { Random } from '../game';
-import { weightCount } from './network';
+import { at, weightCount } from './network';
 import { gaussian, seededRandom } from './random';
 import { advance, createRun, isFinished } from './run';
 import { SHAPE } from './senses';
@@ -46,7 +46,7 @@ export function createTrainer(): Trainer {
 }
 
 export function createWeights(trainer: Trainer, random: Random): number[] {
-  return trainer.mean.map((mean, i) => mean + (trainer.spread[i] ?? 0) * gaussian(random));
+  return trainer.mean.map((mean, i) => mean + at(trainer.spread, i) * gaussian(random));
 }
 
 function evaluate(weights: readonly number[], board: Board, seeds: readonly number[]) {
@@ -74,10 +74,10 @@ export function trainGeneration(trainer: Trainer, options: Options, random: Rand
   if (!champion) throw new RangeError('Training needs at least one network and one parent');
 
   const mean = trainer.mean.map(
-    (_, i) => parents.reduce((sum, p) => sum + (p.weights[i] ?? 0), 0) / parents.length,
+    (_, i) => parents.reduce((sum, p) => sum + at(p.weights, i), 0) / parents.length,
   );
   const spread = mean.map((value, i) => {
-    const variance = parents.reduce((sum, p) => sum + ((p.weights[i] ?? 0) - value) ** 2, 0);
+    const variance = parents.reduce((sum, p) => sum + (at(p.weights, i) - value) ** 2, 0);
     return Math.sqrt(variance / parents.length) + MIN_SPREAD;
   });
 
