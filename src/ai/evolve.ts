@@ -88,3 +88,21 @@ export function trainGeneration(trainer: Trainer, options: Options, random: Rand
     average: results.reduce((sum, r) => sum + r.score, 0) / results.length,
   };
 }
+
+/**
+ * The network that eats most over the same games on the given board. Training happens on a small
+ * board, so this checks which of the candidates does best on the real one.
+ */
+export function strongest(
+  candidates: readonly (readonly number[])[],
+  board: Board,
+  games: number,
+  random: Random,
+): { weights: readonly number[]; score: number } {
+  const seeds = Array.from({ length: games }, () => Math.floor(random() * 2 ** 32));
+  const [winner] = candidates
+    .map((weights) => evaluate(weights, board, seeds))
+    .sort((a, b) => b.fitness - a.fitness);
+  if (!winner) throw new RangeError('There is no network to choose from');
+  return winner;
+}

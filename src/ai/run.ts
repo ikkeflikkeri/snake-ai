@@ -15,7 +15,8 @@ export function createRun(board: Board, random: Random): Run {
 }
 
 export function isFinished({ game, hunger }: Run): boolean {
-  return game.status !== 'playing' || hunger >= game.board.columns * game.board.rows;
+  // Two boards' worth of steps without food: patient enough for a long snake to take the long way.
+  return game.status !== 'playing' || hunger >= 2 * game.board.columns * game.board.rows;
 }
 
 export function advance(run: Run, weights: readonly number[], random: Random): Run {

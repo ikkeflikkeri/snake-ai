@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createTrainer, trainGeneration } from '../../src/ai/evolve';
+import { createTrainer, strongest, trainGeneration } from '../../src/ai/evolve';
 import { count, flood, has } from '../../src/ai/flood';
 import { activate, weightCount } from '../../src/ai/network';
 import { seededRandom } from '../../src/ai/random';
@@ -80,7 +80,7 @@ describe('senses', () => {
 
 describe('run', () => {
   it('ends a snake that goes hungry too long, and then stays put', () => {
-    const run = { ...createRun(board, first), hunger: 64 };
+    const run = { ...createRun(board, first), hunger: 128 };
     expect(isFinished(run)).toBe(true);
     expect(advance(run, blank, first)).toBe(run);
   });
@@ -93,7 +93,7 @@ describe('watch', () => {
     const watch = createWatch(board, old, first);
     const stepped = watchStep(watch, newer, first);
     expect(stepped).toMatchObject({ generation: 1, run: { steps: 1 } });
-    const over = { ...stepped, run: { ...stepped.run, hunger: 64 } };
+    const over = { ...stepped, run: { ...stepped.run, hunger: 128 } };
     expect(watchStep(over, newer, first)).toMatchObject({ generation: 2, run: { steps: 0 } });
   });
 });
@@ -105,6 +105,15 @@ describe('training', () => {
     const train = () => trainGeneration(createTrainer(), options, seededRandom(1));
     expect(train()).toEqual(train());
     expect(train().trainer.generation).toBe(1);
+  });
+
+  it('picks the network that does best on the board it is given', () => {
+    const random = seededRandom(2);
+    let trainer = createTrainer();
+    let champion = trainer.mean;
+    for (let i = 0; i < 4; i++) ({ trainer, champion } = trainGeneration(trainer, options, random));
+    expect(strongest([blank, champion], board, 3, random).weights).toBe(champion);
+    expect(() => strongest([], board, 1, random)).toThrow(RangeError);
   });
 
   it('gets better at eating', () => {

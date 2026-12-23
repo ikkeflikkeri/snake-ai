@@ -100,7 +100,7 @@ function restart(): void {
 }
 
 function describe(report: Report): string {
-  return `Generation ${report.generation}: best ${report.best.toFixed(0)}, average ${report.average.toFixed(0)} food.`;
+  return `Generation ${report.generation}: best ${report.best.toFixed(0)}, average ${report.average.toFixed(0)} food on the training board. The network shown ate ${report.score.toFixed(0)} on the full board.`;
 }
 
 function renderChart(index = history.length - 1): void {
@@ -108,7 +108,7 @@ function renderChart(index = history.length - 1): void {
   const report = history[index];
   reading.textContent = report
     ? describe(report)
-    : 'Food eaten per game, by generation. No generations yet.';
+    : 'Food eaten per game on the small training board. No generations yet.';
 }
 
 window.setInterval(() => {
